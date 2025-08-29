@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Self-Healing Infrastructure Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .sidebar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        .main-content {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            border: none;
+        }
+        .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+            margin: 5px 0;
+            transition: all 0.3s ease;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: white;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        .status-badge {
+            font-size: 0.8em;
+            padding: 5px 10px;
+        }
+        .metric-card {
+            text-align: center;
+            padding: 20px;
+        }
+        .metric-value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+        .refresh-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-3 col-lg-2 sidebar p-3">
+                <div class="text-center mb-4">
+                    <i class="fas fa-shield-alt fa-3x mb-3"></i>
+                    <h4>Infrastructure Monitor</h4>
+                    <small>Self-Healing Dashboard</small>
+                </div>
+                
+                <nav class="nav flex-column">
+                    <a class="nav-link active" href="#overview" data-bs-toggle="tab">
+                        <i class="fas fa-tachometer-alt me-2"></i>Overview
+                    </a>
+                    <a class="nav-link" href="#containers" data-bs-toggle="tab">
+                        <i class="fas fa-cube me-2"></i>Containers
+                    </a>
+                    <a class="nav-link" href="#health" data-bs-toggle="tab">
+                        <i class="fas fa-heartbeat me-2"></i>Health Checks
+                    </a>
+                    <a class="nav-link" href="#alerts" data-bs-toggle="tab">
+                        <i class="fas fa-exclamation-triangle me-2"></i>Alerts
+                    </a>
+                    <a class="nav-link" href="#logs" data-bs-toggle="tab">
+                        <i class="fas fa-list-alt me-2"></i>System Logs
+                    </a>
+                    <a class="nav-link" href="#database" data-bs-toggle="tab">
+                        <i class="fas fa-database me-2"></i>Database
+                    </a>
+                </nav>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-9 col-lg-10 main-content p-4">
+                <div class="tab-content">
+                    <!-- Overview Tab -->
+                    <div class="tab-pane fade show active" id="overview">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h2><i class="fas fa-tachometer-alt me-2"></i>System Overview</h2>
+                            <div class="text-muted">
+                                <i class="fas fa-clock me-1"></i>
+                                <span id="last-updated">Loading...</span>
+                            </div>
+                        </div>
+
+                        <!-- Metrics Cards -->
+                        <div class="row mb-4">
+                            <div class="col-md-3">
+                                <div class="card metric-card">
+                                    <div class="card-body">
+                                        <i class="fas fa-cube fa-2x text-primary mb-2"></i>
+                                        <div class="metric-value" id="container-count">-</div>
+                                        <div class="text-muted">Active Containers</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card metric-card">
+                                    <div class="card-body">
+                                        <i class="fas fa-heartbeat fa-2x text-success mb-2"></i>
+                                        <div class="metric-value" id="health-status">-</div>
+                                        <div class="text-muted">System Health</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card metric-card">
+                                    <div class="card-body">
+                                        <i class="fas fa-exclamation-triangle fa-2x text-warning mb-2"></i>
+                                        <div class="metric-value" id="alert-count">-</div>
+                                        <div class="text-muted">Active Alerts</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card metric-card">
+                                    <div class="card-body">
+                                        <i class="fas fa-clock fa-2x text-info mb-2"></i>
+                                        <div class="metric-value" id="response-time">-</div>
+                                        <div class="text-muted">Response Time</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- System Performance Chart -->
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5><i class="fas fa-chart-line me-2"></i>System Performance (Last 10 Minutes)</h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="performanceChart" width="400" height="200"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Quick Actions -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <button class="btn btn-outline-primary w-100 mb-2" onclick="refreshAll()">
+                                            <i class="fas fa-sync-alt me-2"></i>Refresh All
+                                        </button>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button class="btn btn-outline-success w-100 mb-2" onclick="restartAllContainers()">
+                                            <i class="fas fa-play me-2"></i>Restart All
+                                        </button>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button class="btn btn-outline-warning w-100 mb-2" onclick="clearAlerts()">
+                                            <i class="fas fa-trash me-2"></i>Clear Alerts
+                                        </button>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button class="btn btn-outline-info w-100 mb-2" onclick="exportLogs()">
+                                            <i class="fas fa-download me-2"></i>Export Logs
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Containers Tab -->
+                    <div class="tab-pane fade" id="containers">
+                        <h2><i class="fas fa-cube me-2"></i>Docker Containers</h2>
+                        <div id="containers-data">Loading...</div>
+                    </div>
+
+                    <!-- Health Checks Tab -->
+                    <div class="tab-pane fade" id="health">
+                        <h2><i class="fas fa-heartbeat me-2"></i>Advanced Health Checks</h2>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5><i class="fas fa-server me-2"></i>System Metrics</h5>
+                                    </div>
+                                    <div class="card-body" id="system-metrics">
+                                        <div class="text-center">Loading system metrics...</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5><i class="fas fa-chart-line me-2"></i>Overall Health</h5>
+                                    </div>
+                                    <div class="card-body" id="overall-health">
+                                        <div class="text-center">Loading health status...</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="fas fa-clipboard-list me-2"></i>Service Health Details</h5>
+                            </div>
+                            <div class="card-body" id="service-health-details">
+                                <div class="text-center">Loading service details...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Alerts Tab -->
+                    <div class="tab-pane fade" id="alerts">
+                        <h2><i class="fas fa-exclamation-triangle me-2"></i>System Alerts</h2>
+                        <div id="alerts-data">Loading...</div>
+                    </div>
+
+                    <!-- Logs Tab -->
+                    <div class="tab-pane fade" id="logs">
+                        <h2><i class="fas fa-list-alt me-2"></i>System Logs</h2>
+                        <div class="card">
+                            <div class="card-header">
+                                <h5>Recent Activity</h5>
+                            </div>
+                            <div class="card-body">
+                                <div id="system-logs" style="max-height: 400px; overflow-y: auto;">
+                                    <div class="text-muted">Loading logs...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Database Tab -->
+                    <div class="tab-pane fade" id="database">
+                        <h2><i class="fas fa-database me-2"></i>Database Information</h2>
+                        
+                        <!-- Database Stats -->
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5><i class="fas fa-chart-bar me-2"></i>Database Statistics</h5>
+                                    </div>
+                                    <div class="card-body" id="database-stats">
+                                        <div class="text-center">Loading database stats...</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5><i class="fas fa-clock me-2"></i>Recent Metrics (Last 24 Hours)</h5>
+                                    </div>
+                                    <div class="card-body" id="recent-metrics">
+                                        <div class="text-center">Loading recent metrics...</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Stored Alerts -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="fas fa-exclamation-triangle me-2"></i>Stored Alerts (Last 24 Hours)</h5>
+                            </div>
+                            <div class="card-body" id="stored-alerts">
+                                <div class="text-center">Loading stored alerts...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Refresh Button -->
+    <button class="btn btn-primary refresh-btn" onclick="refreshAll()">
+        <i class="fas fa-sync-alt"></i>
+    </button>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Global variables
+        let systemLogs = [];
+        let performanceChart;
+        let chartData = {
+            labels: [],
+            cpu: [],
+            memory: [],
+            disk: []
+        };
+
+        // Function to load Docker containers
+        function loadContainers() {
+            fetch('/api/containers')
+                .then(response => response.json())
+                .then(data => {
+                    // Format and display containers
+                    let html = '<div class="card"><div class="card-header"><h5>Container Status</h5></div><div class="card-body">';
+                    if (data.containers.length === 0) {
+                        html += '<div class="alert alert-info">No Docker containers found</div>';
+                    } else {
+                        html += '<div class="table-responsive"><table class="table table-hover">';
+                        html += '<thead class="table-dark"><tr><th>Container</th><th>Status</th><th>Image</th><th>Ports</th><th>Actions</th></tr></thead><tbody>';
+                        
+                        data.containers.forEach(container => {
+                            const statusClass = container.status === 'running' ? 'success' : 'danger';
+                            const ports = container.ports ? Object.keys(container.ports).join(', ') : 'N/A';
+                            html += `<tr>`;
+                            html += `<td><strong>${container.name}</strong></td>`;
+                            html += `<td><span class="badge bg-${statusClass} status-badge">${container.status}</span></td>`;
+                            html += `<td><code>${container.image}</code></td>`;
+                            html += `<td><small>${ports}</small></td>`;
+                            html += `<td>
+                                <button class="btn btn-sm btn-warning me-1" onclick="restartContainer('${container.name}')">
+                                    <i class="fas fa-redo"></i> Restart
+                                </button>
+                                <button class="btn btn-sm btn-info" onclick="viewLogs('${container.name}')">
+                                    <i class="fas fa-eye"></i> Logs
+                                </button>
+                            </td>`;
+                            html += `</tr>`;
+                        });
+                        
+                        html += '</tbody></table></div>';
+                    }
+                    html += '</div></div>';
+                    document.getElementById('containers-data').innerHTML = html;
+                    
+                    // Update overview metrics
+                    updateOverviewMetrics(data);
+                })
+                .catch(error => {
+                    document.getElementById('containers-data').innerHTML = '<div class="alert alert-danger">Error loading containers</div>';
+                    addLog('Error loading containers: ' + error.message, 'error');
+                });
+        }
+
+        // Function to restart a container
+        function restartContainer(containerName) {
+            addLog(`Restarting container: ${containerName}`, 'info');
+            fetch(`/api/restart/${containerName}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        addLog(`Container ${containerName} restarted successfully`, 'success');
+                        loadContainers(); // Refresh the containers list
+                    } else {
+                        addLog(`Error restarting ${containerName}: ${data.error}`, 'error');
+                    }
+                })
+                .catch(error => {
+                    addLog('Error restarting container: ' + error.message, 'error');
+                });
+        }
+
+        // Function to load advanced health checks
+        function loadAdvancedHealth() {
+            fetch('/health')
+                .then(response => response.json())
+                .then(data => {
+                    // Update system metrics
+                    updateSystemMetrics(data.system_metrics);
+                    
+                    // Update overall health
+                    updateOverallHealth(data);
+                    
+                    // Update service health details
+                    updateServiceHealthDetails(data.services);
+                    
+                    // Update overview metrics
+                    updateHealthMetrics(data);
+                    
+                    // Update performance chart
+                    if (data.system_metrics) {
+                        updatePerformanceChart(data.system_metrics);
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('system-metrics').innerHTML = '<div class="alert alert-danger">Error loading health data</div>';
+                    document.getElementById('overall-health').innerHTML = '<div class="alert alert-danger">Error loading health data</div>';
+                    document.getElementById('service-health-details').innerHTML = '<div class="alert alert-danger">Error loading health data</div>';
+                    addLog('Error loading advanced health data: ' + error.message, 'error');
+                });
+        }
+
+        // Function to update system metrics
+        function updateSystemMetrics(metrics) {
+            if (!metrics) return;
+            
+            const html = `
+                <div class="row text-center">
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <div class="h4 text-primary">${metrics.cpu_percent?.toFixed(1) || 'N/A'}%</div>
+                            <small class="text-muted">CPU Usage</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <div class="h4 text-warning">${metrics.memory_percent?.toFixed(1) || 'N/A'}%</div>
+                            <small class="text-muted">Memory Usage</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <div class="h4 text-info">${metrics.disk_percent?.toFixed(1) || 'N/A'}%</div>
+                            <small class="text-muted">Disk Usage</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-12">
+                        <small class="text-muted">
+                            <strong>Load Average:</strong> ${metrics.load_average ? metrics.load_average.map(l => l.toFixed(2)).join(', ') : 'N/A'} |
+                            <strong>Uptime:</strong> ${metrics.uptime ? Math.floor(metrics.uptime / 3600) + 'h ' + Math.floor((metrics.uptime % 3600) / 60) + 'm' : 'N/A'}
+                        </small>
+                    </div>
+                </div>
+            `;
+            document.getElementById('system-metrics').innerHTML = html;
+        }
+
+        // Function to update overall health
+        function updateOverallHealth(data) {
+            const healthClass = data.overall_health === 'healthy' ? 'success' : 'danger';
+            const healthIcon = data.overall_health === 'healthy' ? 'check-circle' : 'times-circle';
+            
+            const html = `
+                <div class="text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-${healthIcon} fa-3x text-${healthClass}"></i>
+                    </div>
+                    <div class="h4 text-${healthClass}">${data.overall_health.toUpperCase()}</div>
+                    <small class="text-muted">Overall System Health</small>
+                    <hr>
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <div class="h5 text-primary">${Object.keys(data.services).length}</div>
+                            <small class="text-muted">Services Monitored</small>
+                        </div>
+                        <div class="col-6">
+                            <div class="h5 text-info">${data.response_time ? data.response_time.toFixed(3) + 's' : 'N/A'}</div>
+                            <small class="text-muted">Response Time</small>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('overall-health').innerHTML = html;
+        }
+
+        // Function to update service health details
+        function updateServiceHealthDetails(services) {
+            let html = '<div class="row">';
+            
+            Object.entries(services).forEach(([serviceName, service]) => {
+                const healthClass = service.status === 'healthy' ? 'success' : 
+                                  service.status === 'unhealthy' ? 'warning' : 'danger';
+                const healthIcon = service.status === 'healthy' ? 'check-circle' : 
+                                 service.status === 'unhealthy' ? 'exclamation-triangle' : 'times-circle';
+                
+                html += `
+                    <div class="col-md-6 mb-3">
+                        <div class="card border-${healthClass}">
+                            <div class="card-header bg-${healthClass} text-white">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-${healthIcon} me-2"></i>
+                                    ${service.name.replace('_', ' ').toUpperCase()}
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <small class="text-muted">Status</small><br>
+                                        <span class="badge bg-${healthClass}">${service.status}</span>
+                                    </div>
+                                    <div class="col-6">
+                                        <small class="text-muted">Response Time</small><br>
+                                        <span class="badge bg-info">${service.response_time ? service.response_time.toFixed(3) + 's' : 'N/A'}</span>
+                                    </div>
+                                </div>
+                                <hr>
+                                <div class="small">
+                                    <strong>Container:</strong> ${service.container_name}<br>
+                                    <strong>Container ID:</strong> ${service.details?.container_id || 'N/A'}<br>
+                                    <strong>Container Status:</strong> ${service.details?.container_status || 'N/A'}<br>
+                                    ${service.details?.http_status ? `<strong>HTTP Status:</strong> ${service.details.http_status}<br>` : ''}
+                                    ${service.details?.port_status ? `<strong>Port Status:</strong> ${service.details.port_status}<br>` : ''}
+                                    <strong>Last Check:</strong> ${service.last_check}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            document.getElementById('service-health-details').innerHTML = html;
+        }
+
+        // Function to load alerts
+        function loadAlerts() {
+            fetch('/api/alerts')
+                .then(response => response.json())
+                .then(data => {
+                    let html = '<div class="card"><div class="card-header"><h5>Active Alerts</h5></div><div class="card-body">';
+                    if (data.alerts.length === 0) {
+                        html += '<div class="alert alert-success"><i class="fas fa-check-circle me-2"></i>No active alerts - System is healthy!</div>';
+                    } else {
+                        data.alerts.forEach(alert => {
+                            const alertClass = alert.type === 'critical' ? 'danger' : 'warning';
+                            const icon = alert.type === 'critical' ? 'exclamation-circle' : 'exclamation-triangle';
+                            html += `<div class="alert alert-${alertClass}">
+                                <i class="fas fa-${icon} me-2"></i>
+                                <strong>${alert.type.toUpperCase()}:</strong> ${alert.message}
+                                <br><small class="text-muted">Time: ${alert.timestamp}</small>
+                            </div>`;
+                        });
+                    }
+                    html += '</div></div>';
+                    document.getElementById('alerts-data').innerHTML = html;
+                    
+                    // Update overview metrics
+                    updateAlertMetrics(data);
+                })
+                .catch(error => {
+                    document.getElementById('alerts-data').innerHTML = '<div class="alert alert-danger">Error loading alerts</div>';
+                    addLog('Error loading alerts: ' + error.message, 'error');
+                });
+        }
+
+        // Function to update overview metrics
+        function updateOverviewMetrics(containerData) {
+            const runningCount = containerData.containers.filter(c => c.status === 'running').length;
+            document.getElementById('container-count').textContent = runningCount;
+            document.getElementById('last-updated').textContent = new Date().toLocaleTimeString();
+        }
+
+        function updateHealthMetrics(state) {
+            const healthText = state.web_app_health === 'healthy' ? 'Healthy' : 
+                             state.web_app_health === 'unhealthy' ? 'Warning' : 'Critical';
+            document.getElementById('health-status').textContent = healthText;
+            document.getElementById('response-time').textContent = state.response_time ? state.response_time.toFixed(1) + 's' : 'N/A';
+        }
+
+        function updateAlertMetrics(alertData) {
+            document.getElementById('alert-count').textContent = alertData.count;
+        }
+
+        // Function to add logs
+        function addLog(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = {
+                timestamp: timestamp,
+                message: message,
+                type: type
+            };
+            systemLogs.unshift(logEntry);
+            
+            // Keep only last 50 logs
+            if (systemLogs.length > 50) {
+                systemLogs = systemLogs.slice(0, 50);
+            }
+            
+            updateLogsDisplay();
+        }
+
+        // Function to update logs display
+        function updateLogsDisplay() {
+            const logsContainer = document.getElementById('system-logs');
+            if (logsContainer) {
+                let html = '';
+                systemLogs.forEach(log => {
+                    const typeClass = log.type === 'error' ? 'text-danger' : 
+                                    log.type === 'success' ? 'text-success' : 
+                                    log.type === 'warning' ? 'text-warning' : 'text-info';
+                    html += `<div class="mb-1">
+                        <small class="text-muted">${log.timestamp}</small>
+                        <span class="${typeClass}">${log.message}</span>
+                    </div>`;
+                });
+                logsContainer.innerHTML = html;
+            }
+        }
+
+        // Quick action functions
+        function refreshAll() {
+            addLog('Manual refresh triggered', 'info');
+            loadContainers();
+            loadAdvancedHealth();
+            loadAlerts();
+        }
+
+        function restartAllContainers() {
+            if (confirm('Are you sure you want to restart all containers?')) {
+                addLog('Restarting all containers...', 'warning');
+                alert('Feature coming soon!');
+            }
+        }
+
+        function clearAlerts() {
+            if (confirm('Are you sure you want to clear all alerts?')) {
+                addLog('Alerts cleared manually', 'info');
+                alert('Feature coming soon!');
+            }
+        }
+
+        function exportLogs() {
+            const logText = systemLogs.map(log => `${log.timestamp} - ${log.message}`).join('\n');
+            const blob = new Blob([logText], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'system-logs.txt';
+            a.click();
+            addLog('Logs exported', 'info');
+        }
+
+        function viewLogs(containerName) {
+            addLog(`Viewing logs for ${containerName}`, 'info');
+            // Show logs in a simple popup
+            fetch(`/api/logs/${containerName}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.logs) {
+                        alert(`Logs for ${containerName}:\n\n${data.logs.substring(0, 500)}...`);
+                    } else {
+                        alert(`No logs available for ${containerName}`);
+                    }
+                })
+                .catch(error => {
+                    alert(`Error getting logs: ${error.message}`);
+                });
+        }
+
+        // Initialize performance chart
+        function initPerformanceChart() {
+            const ctx = document.getElementById('performanceChart').getContext('2d');
+            performanceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: chartData.labels,
+                    datasets: [{
+                        label: 'CPU Usage (%)',
+                        data: chartData.cpu,
+                        borderColor: 'rgb(75, 192, 192)',
+                        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                        tension: 0.1
+                    }, {
+                        label: 'Memory Usage (%)',
+                        data: chartData.memory,
+                        borderColor: 'rgb(255, 99, 132)',
+                        backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                        tension: 0.1
+                    }, {
+                        label: 'Disk Usage (%)',
+                        data: chartData.disk,
+                        borderColor: 'rgb(54, 162, 235)',
+                        backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update performance chart with new data
+        function updatePerformanceChart(metrics) {
+            const now = new Date().toLocaleTimeString();
+            
+            // Add new data point
+            chartData.labels.push(now);
+            chartData.cpu.push(metrics.cpu_percent || 0);
+            chartData.memory.push(metrics.memory_percent || 0);
+            chartData.disk.push(metrics.disk_percent || 0);
+            
+            // Keep only last 10 data points (10 minutes with 1-minute intervals)
+            if (chartData.labels.length > 10) {
+                chartData.labels.shift();
+                chartData.cpu.shift();
+                chartData.memory.shift();
+                chartData.disk.shift();
+            }
+            
+            // Update chart
+            if (performanceChart) {
+                performanceChart.data.labels = chartData.labels;
+                performanceChart.data.datasets[0].data = chartData.cpu;
+                performanceChart.data.datasets[1].data = chartData.memory;
+                performanceChart.data.datasets[2].data = chartData.disk;
+                performanceChart.update();
+            }
+        }
+
+        // Load database statistics
+        function loadDatabaseStats() {
+            fetch('/api/database/stats')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        const stats = data.database_stats;
+                        let html = '<div class="row text-center">';
+                        html += `<div class="col-md-4"><div class="h4 text-primary">${stats.total_metrics_records || 0}</div><small class="text-muted">Metrics Records</small></div>`;
+                        html += `<div class="col-md-4"><div class="h4 text-warning">${stats.total_alerts_records || 0}</div><small class="text-muted">Alert Records</small></div>`;
+                        html += `<div class="col-md-4"><div class="h4 text-info">${stats.total_container_records || 0}</div><small class="text-muted">Container Records</small></div>`;
+                        html += '</div>';
+                        html += `<hr><small class="text-muted">Database: ${stats.database_file || 'monitoring.db'}</small>`;
+                        document.getElementById('database-stats').innerHTML = html;
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('database-stats').innerHTML = '<div class="alert alert-danger">Error loading database stats</div>';
+                });
+        }
+
+        // Load recent metrics from database
+        function loadRecentMetrics() {
+            fetch('/api/database/metrics')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success' && data.metrics.length > 0) {
+                        const latest = data.metrics[0]; // Most recent
+                        let html = '<div class="row text-center">';
+                        html += `<div class="col-md-4"><div class="h5 text-primary">${latest.cpu_percent?.toFixed(1) || 'N/A'}%</div><small class="text-muted">Latest CPU</small></div>`;
+                        html += `<div class="col-md-4"><div class="h5 text-warning">${latest.memory_percent?.toFixed(1) || 'N/A'}%</div><small class="text-muted">Latest Memory</small></div>`;
+                        html += `<div class="col-md-4"><div class="h5 text-info">${latest.disk_percent?.toFixed(1) || 'N/A'}%</div><small class="text-muted">Latest Disk</small></div>`;
+                        html += '</div>';
+                        html += `<hr><small class="text-muted">Total records: ${data.count} | Last updated: ${latest.timestamp}</small>`;
+                        document.getElementById('recent-metrics').innerHTML = html;
+                    } else {
+                        document.getElementById('recent-metrics').innerHTML = '<div class="text-muted">No metrics data available yet</div>';
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('recent-metrics').innerHTML = '<div class="alert alert-danger">Error loading recent metrics</div>';
+                });
+        }
+
+        // Load stored alerts from database
+        function loadStoredAlerts() {
+            fetch('/api/database/alerts')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success' && data.alerts.length > 0) {
+                        let html = '<div class="table-responsive"><table class="table table-sm">';
+                        html += '<thead><tr><th>Time</th><th>Type</th><th>Message</th><th>Service</th></tr></thead><tbody>';
+                        
+                        data.alerts.slice(0, 10).forEach(alert => { // Show last 10
+                            const alertClass = alert.alert_type === 'critical' ? 'danger' : 
+                                             alert.alert_type === 'warning' ? 'warning' : 'info';
+                            html += `<tr class="table-${alertClass}">`;
+                            html += `<td><small>${alert.timestamp}</small></td>`;
+                            html += `<td><span class="badge bg-${alertClass}">${alert.alert_type}</span></td>`;
+                            html += `<td>${alert.message}</td>`;
+                            html += `<td>${alert.service || 'N/A'}</td>`;
+                            html += '</tr>';
+                        });
+                        
+                        html += '</tbody></table></div>';
+                        html += `<small class="text-muted">Showing last 10 of ${data.count} alerts</small>`;
+                        document.getElementById('stored-alerts').innerHTML = html;
+                    } else {
+                        document.getElementById('stored-alerts').innerHTML = '<div class="text-muted">No stored alerts available</div>';
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('stored-alerts').innerHTML = '<div class="alert alert-danger">Error loading stored alerts</div>';
+                });
+        }
+
+        // Initialize dashboard
+        function initDashboard() {
+            addLog('Dashboard initialized', 'info');
+            initPerformanceChart();
+            loadContainers();
+            loadAdvancedHealth();
+            loadAlerts();
+            loadDatabaseStats();
+            loadRecentMetrics();
+            loadStoredAlerts();
+            
+            // Refresh data every 5 seconds
+            setInterval(loadContainers, 5000);
+            setInterval(loadAdvancedHealth, 5000);
+            setInterval(loadAlerts, 5000);
+            setInterval(loadDatabaseStats, 30000); // Refresh database stats every 30 seconds
+            setInterval(loadRecentMetrics, 30000);
+            setInterval(loadStoredAlerts, 30000);
+        }
+
+        // Start the dashboard when page loads
+        document.addEventListener('DOMContentLoaded', initDashboard);
+    </script>
+
+
+
+</body>
+</html>
